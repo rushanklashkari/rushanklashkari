@@ -15,7 +15,7 @@
    Each chapter has a camera shot, and the light moves from day through sunset to night as you scroll.
    Single deliberate look (dark glass over the scene), so it reads the same in either app theme. */
 :root{
-  --glass:rgba(10,18,22,.66); --glass-hi:rgba(26,40,46,.86); --ink:#f3f5f2; --muted:#b2bfbc; --line:rgba(255,255,255,.16);
+  --glass:rgba(10,18,22,.5); --glass-hi:rgba(26,40,46,.86); --ink:#f3f5f2; --muted:#b2bfbc; --line:rgba(255,255,255,.16);
   --accent:#f2a679; --accent2:#a6d8e3; --night:#0b1520;
   --display:'Fraunces',Georgia,serif; --body:'Public Sans',system-ui,sans-serif;
   color-scheme:dark;
@@ -347,7 +347,7 @@ footer{position:relative;z-index:2;text-align:center;color:var(--muted);font-siz
 <style>
 #stage .cesium-viewer-bottom{z-index:6;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 #stage .cesium-widget-credits{opacity:.85}
-@media (pointer:coarse){.panel,.stats>div,.btn,.tag3{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.panel{background:rgba(10,18,22,.86)!important}}
+@media (pointer:coarse){.panel,.stats>div,.btn,.tag3{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;background:rgba(8,14,18,.42)!important}.panel,.stats>div{text-shadow:0 1px 3px rgba(0,0,0,.55)}.ch{min-height:100svh}#hero{min-height:100svh}.ch .panel{transform:translateY(16px);transition:transform .5s ease-out,opacity .5s ease-out;will-change:transform,opacity}#vids{height:100lvh;bottom:auto}#vids video{transform:translateZ(0)}html,body{overscroll-behavior-y:none}}
 #vids{position:fixed;inset:0;z-index:0;background:#13283a}
 #vids video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
 #vids video.on{opacity:1}
@@ -365,7 +365,7 @@ document.querySelectorAll('.ch .panel').forEach(p=>[...p.querySelectorAll('.tl l
    els.forEach(el=>{const n=+el.dataset.count;el.textContent=(el.dataset.pre||'')+Math.round(n*e)+(el.dataset.suf||'');});if(k<1)requestAnimationFrame(run);};
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(run);})();
 let lenis=null;
-if(window.Lenis&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+if(window.Lenis&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!matchMedia('(pointer: coarse)').matches){ // phones/tablets keep native momentum scrolling
   try{lenis=new Lenis({duration:.9,easing:t=>1-Math.pow(1-t,3),smoothWheel:true,wheelMultiplier:1.15,touchMultiplier:1.6});
     document.documentElement.style.scrollBehavior='auto';
     document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();
