@@ -399,23 +399,13 @@ function staticMode(){if(document.getElementById('mel'))return;$('loading').clas
 const TOUCH=Math.min(screen.width,screen.height)<600&&(/iPhone|iPod|Android/.test(navigator.userAgent)||matchMedia('(pointer: coarse)').matches); // phones only; tablets and computers get the live 3D city
 // vertical clips on phones held upright, landscape clips on iPads, laptops and bigger screens
 const VERT=()=>matchMedia('(orientation: portrait)').matches&&Math.min(innerWidth,innerHeight)<768;
-function videoMode(){return new Promise(res=>{const box=$('vids');const V=[...box.querySelectorAll('video')];let cur=-1,settled=false,dir='';
-  const settle=v=>{if(settled)return;settled=true;if(v){box.hidden=false;pick();setTimeout(()=>$('loading').classList.add('done'),300);try{localStorage.setItem('rlMelbVisited','1');}catch(e){}}res(v);};
-  const load=()=>{const d=VERT()?'videos/vertical/':'videos/';if(d===dir)return;dir=d;cur=-1;
-    V.forEach((v,k)=>{v.classList.remove('on');v.src=d+(k+1)+'.mp4';v.load();});};
-  V.forEach(v=>{v.addEventListener('canplay',()=>settle(true));});
-  V[0].addEventListener('error',()=>settle(false));setTimeout(()=>settle(false),6000);
-  const MAP={hero:0,about:0,experience:1,education:1,skills:2,work:2,ainslie:3,tower:3,contact:3};
-  const pick=()=>{if(!settled)return;const mid=innerHeight*.5;let id='hero';CH.forEach(c=>{if(c.getBoundingClientRect().top<mid)id=c.id;});
-    const i=MAP[id]??0;if(i===cur)return;cur=i;
-    V.forEach((v,k)=>{if(k===i){v.preload='auto';v.play().catch(()=>{});v.classList.add('on');}else{v.classList.remove('on');setTimeout(()=>{if(!v.classList.contains('on'))v.pause();},1300);}});
-    if(V[i+1])V[i+1].preload='auto';};
-  addEventListener('scroll',pick,{passive:true});
-  addEventListener('resize',()=>{const o=dir;load();if(o!==dir&&settled){cur=-1;setTimeout(pick,50);}});
-  load();});}
+function videoMode(){return new Promise(res=>{const box=$('vids');const V=[...box.querySelectorAll('video')];V.slice(1).forEach(v=>v.remove());
+  const v=V[0];let settled=false;
+  const settle=ok=>{if(settled)return;settled=true;if(ok){box.hidden=false;v.classList.add('on');v.play().catch(()=>{});setTimeout(()=>$('loading').classList.add('done'),300);try{localStorage.setItem('rlMelbVisited','1');}catch(e){}}else v.remove();res(ok);};
+  v.addEventListener('canplay',()=>settle(true),{once:true});v.addEventListener('error',()=>settle(false),{once:true});setTimeout(()=>settle(false),8000);
+  v.src='videos/vertical/1.mp4';v.load();});}
 (async()=>{try{
- if(await videoMode())return;   // drone clips found: use them on every device
- if(TOUCH){staticMode();return;}
+ if(TOUCH||VERT()){if(!(await videoMode()))staticMode();return;}   // phones: one vertical drone clip; landscape screens: live 3D city
  if(!window.Cesium){fallback('CesiumJS library did not load from cdn.jsdelivr.net');return;}
  const C=Cesium;C.Ion.defaultAccessToken=CESIUM_ION_TOKEN;
  const TABLET=matchMedia('(pointer: coarse)').matches||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
