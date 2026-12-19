@@ -31,6 +31,7 @@
 html{scroll-behavior:smooth}
 body{background:var(--night);color:var(--ink);font-family:var(--body);margin:0;font-size:16px;line-height:1.55}
 #stage{position:fixed;inset:0;z-index:0}
+#mtoast{position:fixed;left:50%;bottom:22px;z-index:8;display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100% - 32px));padding:10px 12px 10px 16px;border-radius:14px;background:rgba(10,18,22,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border:1px solid rgba(255,255,255,.14);color:#eef3f5;font:14px/1.4 "Public Sans",system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transform:translate(-50%,14px);pointer-events:none;transition:opacity .5s,transform .5s}#mtoast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#mtoast b{font-weight:600;color:var(--accent)}#mtoast .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--accent);animation:mtp 1.4s ease-in-out infinite}@keyframes mtp{50%{opacity:.25;transform:scale(.7)}}#mtoast button{flex:none;background:none;border:0;color:#cfd8dc;font-size:20px;line-height:1;cursor:pointer;padding:2px 4px}
 #mel{position:fixed;inset:0;z-index:0;background:linear-gradient(#7fb2e5,#cfe3f3 55%,#f3e6cf);overflow:hidden}#mel svg{position:absolute;left:-5%;bottom:0;width:110%;height:70%;animation:melp 40s ease-in-out infinite alternate}@keyframes melp{to{transform:translateX(4%)}}
 #stage canvas{display:block;width:100%;height:100%}
 #shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(6,12,16,.45),rgba(6,12,16,0) 55%)}
@@ -435,7 +436,7 @@ function videoMode(){return new Promise(res=>{const box=$('vids');const V=[...bo
    sc.primitives.add(ts);
    ts.initialTilesLoaded.addEventListener(finishLoad);
    let peak=1;ts.loadProgress.addEventListener((pending,processing)=>{const left=pending+processing;peak=Math.max(peak,left);
-     const pct=Math.round(100*(1-left/peak));if(!loaderDone){$('ldBar').style.width=Math.max(4,pct)+'%';$('ldPct').textContent=pct+'%';}});}
+     const pct=Math.round(100*(1-left/peak));const tt=$('mtoast');if(tt){if(loaderDone&&left>8&&!tt.dataset.gone)tt.classList.add('on');if(left===0){clearTimeout(tt._t);tt._t=setTimeout(()=>{tt.classList.remove('on');},2500);}}if(!loaderDone){$('ldBar').style.width=Math.max(4,pct)+'%';$('ldPct').textContent=pct+'%';}});}
  catch(e){try{viewer.destroy();}catch(_){ }fallback(e);return;}
  // ---- camera shots: [longitude, latitude, height m, heading deg, pitch deg] ----
  const OH=[144.9644,-37.8216]; // Eureka Tower
@@ -453,7 +454,9 @@ function videoMode(){return new Promise(res=>{const box=$('vids');const V=[...bo
  const orbit=(hDeg,pDeg,range)=>{const h=C.Math.toRadians(hDeg),p=C.Math.toRadians(pDeg);
    const off=new C.Cartesian3(-Math.sin(h)*Math.cos(p)*range,-Math.cos(h)*Math.cos(p)*range,-Math.sin(p)*range);
    return {pos:C.Matrix4.multiplyByPoint(ENU,off,new C.Cartesian3()),h:hDeg,p:pDeg};};
- const shot=i=>{if(!SHOTS[i])return orbit(200,-14,520);const [lo,la,ht,h,p]=SHOTS[i];return {pos:C.Cartesian3.fromDegrees(lo,la,ht),h,p};};
+ const ZOOM=1.4; // >1 pulls every shot further back and higher for a wider view
+ const shot=i=>{if(!SHOTS[i])return orbit(200,-14,520*ZOOM);let [lo,la,ht,h,p]=SHOTS[i];const back=(ht*0.5+180)*(ZOOM-1)*2.2,r=h*Math.PI/180;
+   la-=Math.cos(r)*back/111320;lo-=Math.sin(r)*back/(111320*Math.cos(la*Math.PI/180));ht=ht*ZOOM+30;return {pos:C.Cartesian3.fromDegrees(lo,la,ht),h,p};};
  let centres=[];
  const measure=()=>{centres=CH.map(c=>c.classList.contains('tall')?c.offsetTop:c.offsetTop+c.offsetHeight/2-innerHeight/2);centres[0]=0;
    const t=CH.findIndex(c=>c.classList.contains('tall'));if(t>=0&&t<CH.length-1)centres[t+1]=Math.max(centres[t+1],CH[t].offsetTop+CH[t].offsetHeight-innerHeight*.5);};
@@ -466,7 +469,7 @@ function videoMode(){return new Promise(res=>{const box=$('vids');const V=[...bo
    const now=performance.now(),dt=Math.min(.5,(now-last)/1000);last=now;
    const s=sIndex(),i=Math.min(SHOTS.length-2,Math.floor(s)),k=s-i;let want;
    const r=$('tower').getBoundingClientRect(),inside=r.top<innerHeight*.5&&r.bottom>innerHeight*.5;
-   if(inside){const p=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height-innerHeight)));want=orbit(200+p*360,-14-Math.sin(p*Math.PI)*6,520);}
+   if(inside){const p=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height-innerHeight)));want=orbit(200+p*360,-14-Math.sin(p*Math.PI)*6,520*ZOOM);}
    else{const a=shot(i),b=shot(i+1);want={pos:C.Cartesian3.lerp(a.pos,b.pos,k,new C.Cartesian3()),h:angLerp(a.h,b.h,k),p:a.p+(b.p-a.p)*k};}
    const damp=reduce?1:1-Math.exp(-dt*3.6);
    C.Cartesian3.lerp(cur.pos,want.pos,damp,cur.pos);cur.h=angLerp(cur.h,want.h%360,damp);cur.p+=(want.p-cur.p)*damp;
@@ -474,5 +477,6 @@ function videoMode(){return new Promise(res=>{const box=$('vids');const V=[...bo
 }catch(e){fallback(e);}})();
 </script>
 
+<div id="mtoast" role="status" aria-live="polite"><span class="dot"></span><span><b>Melbourne is loading in the background.</b> Depending on your internet speed, give it a second, for Melbourne like you&rsquo;ve never seen it.</span><button aria-label="Dismiss" onclick="this.parentNode.classList.remove('on');this.parentNode.dataset.gone=1">&times;</button></div>
 </body>
 </html>
